@@ -1,0 +1,14 @@
+From: "InPost Paczkomaty" <powiadomienia@kurier-status.example>
+Reply-To: obsluga@formularz.example
+To: odbiorca@example.com
+Subject: =?utf-8?q?Pilne=3A_paczka_zostanie_zwr=C3=B3cona_w_ci=C4=85gu_24_godzin?=
+Date: Mon, 21 Dec 2026 09:14:00 +0100
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=kurier-status.example; dkim=none; dmarc=fail
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<p>Dzień dobry,</p>
+<p>brakuje dopłaty 1,99 zł do Twojej paczki.</p>
+<p><a href="http://inpost-doplata.example/platnosc">https://inpost.pl/doplata</a></p>
+<p><a href="https://inpost.pl/regulamin">Regulamin</a></p>

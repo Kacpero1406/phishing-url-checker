@@ -1,30 +1,33 @@
-# Phishing URL Checker
+# Wykrywacz phishingu
 
-Ocenia, czy link wygląda na oszustwo, **bez otwierania go**. Zna popularne w Polsce marki i typowe sztuczki. Czysty Python, bez dodatkowych bibliotek.
+Ocenia podejrzane linki i wiadomości e-mail **bez otwierania ich**.
+
+![Analiza przykładowej wiadomości](docs/screenshot.png)
+
+## Funkcje
+
+- pojedyncze linki, lista linków z pliku albo cała wiadomość `.eml`
+- **linki:** nazwa marki w obcej domenie, także z literówką (`alegro`), cyfrą (`a11egro`) lub literą z cyrylicy (`аllegro`), znak `@`, adres IP, skrócony link
+- **wiadomości:** nadawca udający markę, inny adres odpowiedzi, wynik SPF, DKIM i DMARC, tekst linku niezgodny z celem, niebezpieczny załącznik
+
+## Uruchomienie
 
 ```bash
-python phishing_checker.py "http://inpost-doplata.top/platnosc"
+python phishing_checker.py "http://inpost-doplata.example/platnosc"
+python phishing_checker.py --file linki.txt
+python phishing_checker.py --mail examples/phishing.eml --json
 ```
 
-```
-http://inpost-doplata.top/platnosc
-  wysokie ryzyko (90/100)
-  - Nazwa marki w obcej domenie: inpost
-  - Końcówka domeny często używana w oszustwach
-  - Brak szyfrowania HTTPS
-  - Słowa typowe dla wyłudzeń: doplata, platnosc
-```
+## Jak to działa
 
-## Co wykrywa
-
-- nazwę marki w obcej domenie, także z literówką (`alegro`), cyfrą (`a11egro`) lub literą z cyrylicy (`аllegro`)
-- znak `@`, który ukrywa prawdziwy adres
-- adres IP zamiast domeny, nietypowy port i nadmiar subdomen
-- skrócone linki i słowa typowe dla wyłudzeń
+- Każda oznaka dodaje punkty, a program podaje powód. Od 25 punktów link jest podejrzany, od 60 to wysokie ryzyko.
+- Podobne znaki są sprowadzane do jednej postaci, a literówki wykrywa odległość Levenshteina.
+- Wynik SPF, DKIM i DMARC pochodzi z nagłówka dodanego przez serwer pocztowy odbiorcy.
+- Kod wyjścia 1 oznacza podejrzany link lub wiadomość.
 
 ## Ograniczenia
 
-To zestaw reguł, a nie baza zgłoszonych oszustw. Brak oznak nie znaczy, że link jest bezpieczny. Prawdziwe zagraniczne strony marek, których nie ma na liście, dostaną ocenę „podejrzany”.
+To zestaw reguł, a nie baza zgłoszonych oszustw. Brak oznak nie znaczy, że link jest bezpieczny. Zagraniczne strony marek, których nie ma na liście, dostaną ocenę „podejrzany”.
 
 ## Testy
 
@@ -32,3 +35,11 @@ To zestaw reguł, a nie baza zgłoszonych oszustw. Brak oznak nie znaczy, że li
 pip install pytest
 python -m pytest
 ```
+
+## Technologie
+
+Python 3.11+ bez dodatkowych bibliotek, pytest, Ruff, GitHub Actions.
+
+---
+
+[Więcej moich projektów](https://github.com/Kacpero1406)

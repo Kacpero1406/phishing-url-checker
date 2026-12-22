@@ -7,6 +7,7 @@ import re
 import sys
 import unicodedata
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 BRANDS = {
@@ -142,26 +143,57 @@ def analyze(url: str) -> Report:
     return report
 
 
+def print_report(report: Report, indent: str = "") -> None:
+    print(f"{indent}{report.url}\n{indent}  {report.verdict} ({report.score}/100)")
+    for reason in report.reasons:
+        print(f"{indent}  - {reason}")
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Ocena, czy link wygląda na phishing (bez otwierania go)")
-    parser.add_argument("urls", nargs="+", metavar="LINK")
+    parser = argparse.ArgumentParser(description="Ocena podejrzanych linków i wiadomości (bez otwierania ich)")
+    parser.add_argument("urls", nargs="*", metavar="LINK")
+    parser.add_argument("--file", type=Path, metavar="PLIK", help="lista linków, jeden w wierszu")
+    parser.add_argument("--mail", type=Path, metavar="PLIK.eml", help="sprawdź zapisaną wiadomość e-mail")
     parser.add_argument("--json", action="store_true", help="wynik jako JSON")
     args = parser.parse_args(argv)
+    urls = list(args.urls)
+    mail = None
+    try:
+        if args.file:
+            urls += [line.strip() for line in args.file.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if args.mail:
+            from phishing_mail import analyze_mail
+
+            mail = analyze_mail(args.mail.read_bytes())
+    except (OSError, UnicodeError) as error:
+        print(f"Błąd: {error}", file=sys.stderr)
+        return 2
+    if not urls and mail is None:
+        parser.error("podaj link, --file albo --mail")
     reports = []
-    for url in args.urls:
+    for url in urls:
         try:
             reports.append(analyze(url))
         except ValueError as error:
             print(f"{url}: {error}", file=sys.stderr)
             return 2
     if args.json:
-        print(json.dumps([asdict(r) | {"verdict": r.verdict} for r in reports], ensure_ascii=False, indent=2))
+        data = {"links": [asdict(r) | {"verdict": r.verdict} for r in reports]}
+        if mail:
+            data["mail"] = asdict(mail) | {"verdict": mail.verdict}
+        print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
         for r in reports:
-            print(f"{r.url}\n  {r.verdict} ({r.score}/100)")
-            for reason in r.reasons:
+            print_report(r)
+        if mail:
+            clean = "".join(c if c.isprintable() else "?" for c in f"{mail.sender} | {mail.subject}")
+            print(f"{clean}\n  {mail.verdict} ({mail.score}/100)")
+            for reason in mail.reasons:
                 print(f"  - {reason}")
-    return 1 if any(r.score >= 25 for r in reports) else 0
+            for link in mail.links:
+                print_report(link, "    ")
+    scores = [r.score for r in reports] + ([mail.score] if mail else [])
+    return 1 if any(score >= 25 for score in scores) else 0
 
 
 if __name__ == "__main__":
